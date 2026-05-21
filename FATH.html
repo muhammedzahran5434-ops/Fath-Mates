@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FATH MATES</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        gold: { 200:'#f5e6a3', 300:'#f0d060', 400:'#e8b430', 500:'#d4a017', 600:'#b8860b', 700:'#8b6914' },
+                        dark: { 50:'#f0f0f0', 100:'#aaa', 200:'#777', 300:'#555', 400:'#3a3a3a', 500:'#2d2d2d', 600:'#222', 700:'#1a1a1a', 800:'#131313', 900:'#0a0a0a' }
+                    },
+                    fontFamily: { display:['Playfair Display','serif'], sans:['Poppins','sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Poppins',sans-serif;background:#0a0a0a;color:#f0f0f0;overflow-x:hidden}
+        #particleCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+        .glass{background:rgba(26,26,26,0.8);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(212,160,23,0.1)}
+        .glass-heavy{background:rgba(18,18,18,0.92);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border:1px solid rgba(212,160,23,0.12)}
+        ::-webkit-scrollbar{width:5px}
+        ::-webkit-scrollbar-track{background:transparent}
+        ::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:10px}
+        ::-webkit-scrollbar-thumb:hover{background:#555}
+        .input-glow{transition:all .3s ease}
+        .input-glow:focus{box-shadow:0 0 0 2px rgba(212,160,23,0.25),0 0 30px rgba(212,160,23,0.06);border-color:#d4a017!important}
+        .btn-gold{background:linear-gradient(135deg,#d4a017,#b8860b,#d4a017);background-size:200% 200%;transition:all .3s ease;position:relative;overflow:hidden}
+        .btn-gold:hover{background-position:100% 0;box-shadow:0 8px 30px rgba(212,160,23,0.3);transform:translateY(-1px)}
+        .btn-gold:active{transform:translateY(0)}
+        .btn-gold::after{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:linear-gradient(45deg,transparent 40%,rgba(255,255,255,0.1) 50%,transparent 60%);transition:all .5s;transform:translateX(-100%)}
+        .btn-gold:hover::after{transform:translateX(100%)}
+        .btn-danger{background:linear-gradient(135deg,#dc2626,#991b1b);transition:all .3s}
+        .btn-danger:hover{box-shadow:0 5px 20px rgba(220,38,38,0.3);transform:translateY(-1px)}
+        .btn-ghost{border:1px solid rgba(212,160,23,0.2);transition:all .3s}
+        .btn-ghost:hover{background:rgba(212,160,23,0.1);border-color:rgba(212,160,23,0.4)}
+        .user-item{transition:all .2s;border-left:3px solid transparent}
+        .user-item:hover{background:rgba(212,160,23,0.06);border-left-color:rgba(212,160,23,0.25)}
+        .user-item.active{background:rgba(212,160,23,0.1);border-left-color:#d4a017}
+        .ach-badge{background:linear-gradient(135deg,rgba(212,160,23,0.12),rgba(184,134,11,0.06));border:1px solid rgba(212,160,23,0.18);transition:all .25s}
+        .ach-badge:hover{border-color:rgba(212,160,23,0.4);transform:translateY(-1px);box-shadow:0 4px 15px rgba(212,160,23,0.08)}
+        .skill-tag{background:rgba(212,160,23,0.08);border:1px solid rgba(212,160,23,0.14);transition:all .25s}
+        .skill-tag:hover{border-color:rgba(212,160,23,0.3);background:rgba(212,160,23,0.12)}
+        .stat-card{background:linear-gradient(145deg,rgba(26,26,26,0.9),rgba(18,18,18,0.9));border:1px solid rgba(212,160,23,0.08);transition:all .3s}
+        .stat-card:hover{border-color:rgba(212,160,23,0.2);transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,0,0,0.3)}
+        .toast-in{animation:toastIn .4s cubic-bezier(.175,.885,.32,1.275) forwards}
+        .toast-out{animation:toastOut .3s ease forwards}
+        @keyframes toastIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+        @keyframes toastOut{from{transform:translateX(0);opacity:1}to{transform:translateX(120%);opacity:0}}
+        .screen{transition:opacity .5s ease,transform .5s ease}
+        .screen-hide{opacity:0;pointer-events:none;transform:scale(.97);position:absolute;top:0;left:0;width:100%}
+        .screen-show{opacity:1;pointer-events:auto;transform:scale(1)}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:translateY(0)}}
+        .fade-up{animation:fadeUp .5s ease forwards}
+        @keyframes pulseGold{0%,100%{box-shadow:0 0 0 0 rgba(212,160,23,0.4)}50%{box-shadow:0 0 0 8px rgba(212,160,23,0)}}
+        .pulse-gold{animation:pulseGold 2s infinite}
+        @keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+        .shimmer{background:linear-gradient(90deg,transparent 25%,rgba(212,160,23,0.04) 50%,transparent 75%);background-size:200% 100%;animation:shimmer 3s infinite}
+        .divider{height:1px;background:linear-gradient(90deg,transparent,rgba(212,160,23,0.25),transparent)}
+        .rm-btn{opacity:0;transition:opacity .2s}
+        .hover-parent:hover .rm-btn{opacity:1}
+        .avatar-ring{background:conic-gradient(#d4a017,#8b6914,#d4a017);padding:3px;border-radius:50%}
+        .completion-ring{transition:stroke-dashoffset .6s ease}
+        .modal-overlay{background:rgba(0,0,0,0.7);backdrop-filter:blur(4px)}
+        .tab-active{background:linear-gradient(135deg,#d4a017,#b8860b);color:#0a0a0a}
+        .progress-fill{transition:width .6s ease}
+        @media(max-width:768px){
+            .sidebar{position:fixed;left:-300px;top:0;height:100vh;z-index:50;transition:left .35s cubic-bezier(.4,0,.2,1);width:280px}
+            .sidebar.open{left:0}
+            .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:40}
+            .overlay.open{display:block}
+        }
+        .timeline-dot{width:8px;height:8px;border-radius:50%;background:#d4a017;flex-shrink:0;position:relative}
+        .timeline-dot::after{content:'';position:absolute;top:8px;left:50%;transform:translateX(-50%);width:2px;height:calc(100% + 16px);background:rgba(212,160,23,0.15)}
+        .timeline-item:last-child .timeline-dot::after{display:none}
+        .chart-wrap{position:relative;height:220px}
+        .pw-strength-bar{height:4px;border-radius:2px;transition:all .3s}
+        .role-badge-admin{background:linear-gradient(135deg,rgba(212,160,23,0.2),rgba(184,134,11,0.1));border:1px solid rgba(212,160,23,0.35);color:#d4a017}
+        .role-badge-user{background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.25);color:#34d399}
+        .avatar-overlay{position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;cursor:pointer;z-index:10}
+        .group:hover .avatar-overlay{opacity:1}
+        .avatar-overlay img{filter:drop-shadow(0 0 4px rgba(0,0,0,0.5))}
+        .banner-bg{background-image:url('https://z-cdn-media.chatglm.cn/files/1f5f19b4-9a64-4411-9a19-e988fcc5453e.png?auth_key=1879065750-8432c8fe8bb54c6f9e55727f6cf3441e-0-e820225bdfa1f007b9b8ad14cccae0c1');background-size:cover;background-position:center;position:relative}
+        .banner-bg::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(10,10,10,0.75),rgba(10,10,10,0.55),rgba(10,10,10,0.75));z-index:1}
+        .banner-bg>*{position:relative;z-index:2}
+
+        /* ===== BEAUTIFUL LOGIN PAGE ANIMATIONS ===== */
+        @keyframes blob {
+            0% { transform: translate(0px, 0px) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+            100% { transform: translate(0px, 0px) scale(1); }
+        }
+        .animate-blob { animation: blob 7s infinite; }
+        .animation-delay-2000 { animation-delay: 2s; }
+        .animation-delay-4000 { animation-delay: 4s; }
+        
+        @keyframes float-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        .animate-float { animation: float-slow 4s ease-in-out infinite; }
+        
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .slide-in-right { animation: slideInRight .6s ease forwards; }
+    </style>
+</head>
+<body>
+
+<canvas id="particleCanvas"></canvas>
+<canvas id="imageProcessCanvas" style="position:fixed;left:-9999px;top:-9999px;visibility:hidden;pointer-events:none;"></canvas>
+
+<!-- Toasts -->
+<div id="toastBox" class="fixed top-4 right-4 z-[200] flex flex-col gap-2 pointer-events-none"></div>
+
+<!-- Confirm Modal -->
+<div id="confirmModal" class="fixed inset-0 z-[150] hidden items-center justify-center modal-overlay">
+    <div class="glass-heavy rounded-2xl p-6 max-w-sm w-full mx-4 fade-up">
+        <div class="text-center mb-4"><div class="w-14 h-14 rounded-full bg-red-900/30 border border-red-700/30 flex items-center justify-center mx-auto mb-3"><i class="fas fa-exclamation-triangle text-red-400 text-xl"></i></div><h3 id="confirmTitle" class="text-dark-50 font-semibold text-lg mb-1"></h3><p id="confirmMsg" class="text-dark-200 text-sm"></p></div>
+        <div class="flex gap-3"><button onclick="closeConfirm()" class="flex-1 py-2.5 rounded-lg border border-dark-400 text-dark-100 text-sm font-medium hover:bg-dark-600 transition-all">Cancel</button><button id="confirmBtn" class="flex-1 py-2.5 rounded-lg btn-danger text-white text-sm font-semibold">Confirm</button></div>
+    </div>
+</div>
+
+<!-- ==================== LOGIN ==================== -->
+<div id="loginScreen" class="screen screen-show min-h-screen flex flex-col lg:flex-row relative z-10">
+    
+    <!-- Left Panel: Branding & Visuals -->
+    <div class="hidden lg:flex w-1/2 relative overflow-hidden bg-dark-900 flex-col justify-center items-center p-12 border-r border-dark-700/50">
+        <!-- Animated Background Blobs -->
+        <div class="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-gold-500/10 rounded-full filter blur-3xl animate-blob"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-gold-700/10 rounded-full filter blur-3xl animate-blob animation-delay-2000"></div>
+        <div class="absolute top-[40%] left-[40%] w-[300px] h-[300px] bg-gold-300/5 rounded-full filter blur-3xl animate-blob animation-delay-4000"></div>
+        
+        <!-- Content -->
+        <div class="relative z-10 text-center">
+            <div class="animate-float mb-8">
+                <img id="loginLogoImg" src="https://z-cdn-media.chatglm.cn/files/1d4e26b7-fc47-4077-b53a-59aa1e69dcb6.png?auth_key=1879065750-c78c48d3fe6440ed9aa9d56dcd7e5fa0-0-ab42d8ea9f4f9f957ab77f5d97711074" alt="FATH MATES" class="w-36 h-36 mx-auto drop-shadow-[0_0_35px_rgba(212,160,23,0.5)]">
+            </div>
+            <h1 class="font-display text-7xl font-black tracking-wider text-gold-400 drop-shadow-lg">FATH MATES</h1>
+            <div class="w-24 h-1 bg-gradient-to-r from-transparent via-gold-500 to-transparent mx-auto my-6 rounded-full"></div>
+            <p class="text-dark-200 text-lg tracking-[0.4em] uppercase font-light">Secure Member Portal</p>
+            <p class="text-dark-400 text-sm mt-8 max-w-sm mx-auto leading-relaxed">Manage profiles, track achievements, and collaborate with your team in a secure environment.</p>
+        </div>
+        
+        <!-- Footer -->
+        <div class="absolute bottom-8 text-dark-400 text-xs tracking-wider">Authorized personnel only &bull; v2.1</div>
+    </div>
+
+    <!-- Right Panel: Login Form -->
+    <div class="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 bg-dark-900/80 relative">
+        <div class="w-full max-w-md slide-in-right">
+            <!-- Mobile Logo (visible only on small screens) -->
+            <div class="lg:hidden text-center mb-8">
+                <img id="loginLogoImgMobile" src="https://z-cdn-media.chatglm.cn/files/1d4e26b7-fc47-4077-b53a-59aa1e69dcb6.png?auth_key=1879065750-c78c48d3fe6440ed9aa9d56dcd7e5fa0-0-ab42d8ea9f4f9f957ab77f5d97711074" alt="FATH MATES" class="w-20 h-20 mx-auto mb-4 drop-shadow-[0_0_25px_rgba(212,160,23,0.4)]">
+                <h1 class="font-display text-4xl font-black text-gold-400">FATH MATES</h1>
+                <p class="text-dark-300 text-xs mt-1 tracking-[0.2em] uppercase">Member Portal</p>
+            </div>
+
+            <h2 class="text-3xl font-bold text-dark-50 mb-2">Welcome back</h2>
+            <p class="text-dark-300 mb-8">Enter your credentials to access your account.</p>
+            
+            <form id="loginForm" onsubmit="return handleLogin(event)">
+                <div class="mb-5">
+                    <label class="block text-dark-200 text-[11px] font-medium mb-2 uppercase tracking-widest">Username</label>
+                    <div class="relative">
+                        <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-dark-300 text-sm"></i>
+                        <input id="loginUser" type="text" autocomplete="off" class="input-glow w-full bg-dark-800 border border-dark-500 rounded-xl py-3.5 pl-11 pr-4 text-dark-50 placeholder-dark-400 focus:outline-none transition-all" placeholder="Enter ID or Administrator">
+                    </div>
+                </div>
+                <div class="mb-5">
+                    <label class="block text-dark-200 text-[11px] font-medium mb-2 uppercase tracking-widest">Password</label>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-dark-300 text-sm"></i>
+                        <input id="loginPass" type="password" autocomplete="off" class="input-glow w-full bg-dark-800 border border-dark-500 rounded-xl py-3.5 pl-11 pr-12 text-dark-50 placeholder-dark-400 focus:outline-none transition-all" placeholder="Enter password">
+                        <button type="button" onclick="togglePass()" class="absolute right-4 top-1/2 -translate-y-1/2 text-dark-300 hover:text-gold-400 transition-colors"><i id="eyeIcon" class="fas fa-eye text-sm"></i></button>
+                    </div>
+                </div>
+                
+                <div id="loginErr" class="hidden mb-5 p-3 rounded-xl bg-red-900/20 border border-red-700/20 text-red-400 text-sm flex items-center gap-2"><i class="fas fa-exclamation-circle flex-shrink-0"></i><span id="loginErrTxt"></span></div>
+                
+                <button type="submit" class="btn-gold w-full py-3.5 rounded-xl text-dark-900 font-bold text-sm uppercase tracking-wider shadow-lg shadow-gold-500/10">
+                    <i class="fas fa-arrow-right-to-bracket mr-2"></i>Sign In
+                </button>
+            </form>
+            
+            <div class="mt-8 pt-6 border-t border-dark-700 text-center">
+                <p class="text-dark-400 text-xs">Secured by FATH MATES &bull; Authorized access only</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== ADMIN DASHBOARD ==================== -->
+<div id="adminDash" class="screen screen-hide min-h-screen relative z-10">
+    <nav class="glass-heavy sticky top-0 z-30 px-4 sm:px-6 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <button onclick="toggleSidebar()" class="md:hidden text-dark-100 hover:text-gold-400 transition-colors p-1"><i class="fas fa-bars text-lg"></i></button>
+            <img src="https://z-cdn-media.chatglm.cn/files/1d4e26b7-fc47-4077-b53a-59aa1e69dcb6.png?auth_key=1879065750-c78c48d3fe6440ed9aa9d56dcd7e5fa0-0-ab42d8ea9f4f9f957ab77f5d97711074" alt="FATH MATES" class="w-9 h-9 rounded-full shadow-md">
+            <span class="font-display text-xl font-bold text-gold-400 hidden sm:block">FATH MATES</span>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-4">
+            <span class="role-badge-admin px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider hidden sm:inline-flex items-center gap-1"><i class="fas fa-crown text-[8px]"></i>Admin</span>
+            <button onclick="openSettings()" class="text-dark-200 hover:text-gold-400 transition-colors p-2" title="Portal Settings"><i class="fas fa-gear"></i></button>
+            <button onclick="openActivityLog()" class="text-dark-200 hover:text-gold-400 transition-colors p-2 relative" title="Activity Log"><i class="fas fa-clock-rotate-left"></i><span id="actBadge" class="hidden absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-gold-500 text-dark-900 text-[9px] font-bold flex items-center justify-center">0</span></button>
+            <button onclick="exportData()" class="text-dark-200 hover:text-gold-400 transition-colors p-2" title="Export Data"><i class="fas fa-download"></i></button>
+            <button onclick="document.getElementById('importFile').click()" class="text-dark-200 hover:text-gold-400 transition-colors p-2" title="Import Data"><i class="fas fa-upload"></i></button>
+            <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
+            <div class="hidden sm:flex items-center gap-2 ml-2 pl-3 border-l border-dark-400"><div class="w-2 h-2 rounded-full bg-gold-500 pulse-gold"></div><span class="text-dark-100 text-sm">Administrator</span></div>
+            <button onclick="logout()" class="text-dark-200 hover:text-red-400 transition-colors p-2 ml-1" title="Logout"><i class="fas fa-right-from-bracket"></i></button>
+        </div>
+    </nav>
+    <div class="flex">
+        <div id="sidebarOverlay" class="overlay" onclick="toggleSidebar()"></div>
+        <aside id="sidebar" class="sidebar w-[280px] glass-heavy border-r border-dark-400 min-h-[calc(100vh-56px)] flex flex-col">
+            <div class="p-4"><div class="relative"><i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-dark-300 text-xs"></i><input id="userSearch" type="text" oninput="filterUsers()" class="w-full bg-dark-700/60 border border-dark-400 rounded-xl py-2.5 pl-9 pr-3 text-sm text-dark-50 placeholder-dark-300 focus:outline-none focus:border-gold-600 transition-all" placeholder="Search members..."></div></div>
+            <div class="px-4 pb-2 flex items-center justify-between"><span class="text-dark-300 text-[10px] uppercase tracking-[0.2em] font-semibold">Members</span><span id="memberCount" class="text-dark-400 text-[10px]">29</span></div>
+            <div id="userList" class="flex-1 overflow-y-auto px-2 pb-4"></div>
+        </aside>
+        <main class="flex-1 min-h-[calc(100vh-56px)] overflow-y-auto">
+            <div id="welcomePanel" class="p-5 sm:p-8"><div class="fade-up"><div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8"><div><h2 class="font-display text-3xl sm:text-4xl font-black text-dark-50">Dashboard</h2><p class="text-dark-200 mt-1">Full control over all members.</p></div><button onclick="resetAllData()" class="btn-ghost px-4 py-2 rounded-xl text-dark-200 text-xs font-medium whitespace-nowrap"><i class="fas fa-rotate-left mr-1"></i>Reset All Data</button></div><div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8"><div class="stat-card rounded-2xl p-5 shimmer"><div class="flex items-center justify-between mb-3"><div class="w-10 h-10 rounded-xl bg-gold-500/10 flex items-center justify-center"><i class="fas fa-users text-gold-400"></i></div><span class="text-dark-400 text-[10px] uppercase tracking-wider">Total</span></div><div id="statTotal" class="text-3xl font-bold text-gold-400">29</div><div class="text-dark-300 text-xs mt-1">Registered</div></div><div class="stat-card rounded-2xl p-5 shimmer"><div class="flex items-center justify-between mb-3"><div class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center"><i class="fas fa-id-card text-emerald-400"></i></div><span class="text-dark-400 text-[10px] uppercase tracking-wider">Profiles</span></div><div id="statProfiles" class="text-3xl font-bold text-emerald-400">0</div><div class="text-dark-300 text-xs mt-1">Completed</div></div><div class="stat-card rounded-2xl p-5 shimmer"><div class="flex items-center justify-between mb-3"><div class="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center"><i class="fas fa-trophy text-amber-400"></i></div><span class="text-dark-400 text-[10px] uppercase tracking-wider">Ach.</span></div><div id="statAch" class="text-3xl font-bold text-amber-400">0</div><div class="text-dark-300 text-xs mt-1">Total</div></div><div class="stat-card rounded-2xl p-5 shimmer"><div class="flex items-center justify-between mb-3"><div class="w-10 h-10 rounded-xl bg-sky-500/10 flex items-center justify-center"><i class="fas fa-star text-sky-400"></i></div><span class="text-dark-400 text-[10px] uppercase tracking-wider">Skills</span></div><div id="statSkills" class="text-3xl font-bold text-sky-400">0</div><div class="text-dark-300 text-xs mt-1">Total</div></div></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8"><div class="glass rounded-2xl p-5"><h3 class="text-dark-100 text-xs font-semibold uppercase tracking-wider mb-4"><i class="fas fa-chart-bar text-gold-500 mr-2"></i>Top Members</h3><div class="chart-wrap"><canvas id="achChart"></canvas></div></div><div class="glass rounded-2xl p-5"><h3 class="text-dark-100 text-xs font-semibold uppercase tracking-wider mb-4"><i class="fas fa-chart-pie text-gold-500 mr-2"></i>Completion</h3><div class="chart-wrap"><canvas id="compChart"></canvas></div></div></div><h3 class="text-dark-100 text-xs font-semibold uppercase tracking-wider mb-4"><i class="fas fa-grip text-gold-500 mr-2"></i>All Members</h3><div id="overviewGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3"></div></div></div>
+            <div id="detailPanel" class="hidden p-5 sm:p-8"><div class="fade-up"><button onclick="deselectUser()" class="text-dark-200 hover:text-gold-400 transition-colors text-sm mb-5 flex items-center gap-2 group"><i class="fas fa-arrow-left group-hover:-translate-x-1 transition-transform"></i>Back to Dashboard</button><div class="glass rounded-2xl overflow-hidden mb-6"><div class="h-28 banner-bg relative"><div class="absolute -bottom-10 left-5 z-10"><div class="avatar-ring"><div id="dAvatarWrap" class="w-20 h-20 rounded-full bg-dark-700 flex items-center justify-center text-gold-400 font-bold text-2xl border-4 border-dark-800 relative group overflow-hidden"><span id="dAvatarText"></span><img id="dAvatarImg" class="absolute inset-0 w-full h-full object-cover hidden" alt="Avatar"><div class="avatar-overlay" onclick="document.getElementById('adminImgInput').click()"><img src="https://z-cdn-media.chatglm.cn/files/1d4e26b7-fc47-4077-b53a-59aa1e69dcb6.png?auth_key=1879065750-c78c48d3fe6440ed9aa9d56dcd7e5fa0-0-ab42d8ea9f4f9f957ab77f5d97711074" alt="Upload" class="w-8 h-8"></div></div></div><input type="file" id="adminImgInput" accept="image/*" class="hidden" onchange="adminUploadImg(event)"></div></div><div class="pt-14 px-5 pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4"><div><h2 id="dName" class="font-display text-2xl font-bold text-dark-50"></h2><p id="dId" class="text-dark-200 text-sm"></p><button onclick="adminRemoveImg()" id="dRemoveImgBtn" class="hidden text-dark-300 hover:text-red-400 text-[10px] mt-1 transition-colors"><i class="fas fa-trash mr-1"></i>Remove Photo</button></div><div class="flex items-center gap-3"><div class="relative w-12 h-12"><svg class="w-12 h-12 -rotate-90" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="#2d2d2d" stroke-width="3"/><circle id="compRing" class="completion-ring" cx="18" cy="18" r="15" fill="none" stroke="#d4a017" stroke-width="3" stroke-dasharray="94.25" stroke-dashoffset="94.25" stroke-linecap="round"/></svg><span id="compPct" class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-gold-400">0%</span></div><button onclick="resetUserData()" class="btn-ghost px-3 py-1.5 rounded-lg text-dark-300 text-xs"><i class="fas fa-rotate-left mr-1"></i>Reset</button></div></div></div><div class="flex gap-1 mb-6 bg-dark-700/50 rounded-xl p-1 w-fit flex-wrap"><button onclick="switchTab('details')" id="tabDetails" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all"><i class="fas fa-id-card mr-1.5"></i>Details</button><button onclick="switchTab('achievements')" id="tabAchievements" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all"><i class="fas fa-trophy mr-1.5"></i>Achievements</button><button onclick="switchTab('skills')" id="tabSkills" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all"><i class="fas fa-star mr-1.5"></i>Skills</button><button onclick="switchTab('security')" id="tabSecurity" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all"><i class="fas fa-key mr-1.5"></i>Security</button></div><div id="pDetails" class="tab-panel"><div class="glass rounded-2xl p-6 max-w-2xl"><h3 class="text-dark-100 text-xs font-semibold uppercase tracking-wider mb-5">Personal Information</h3><div class="grid gap-4"><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">Full Name</label><input id="eName" type="text" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Enter full name"></div><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">Phone</label><input id="ePhone" type="text" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Phone number"></div></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">Email</label><input id="eEmail" type="text" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Email address"></div><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">Department</label><input id="eDept" type="text" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Department / Class"></div></div><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">Notes</label><textarea id="eNotes" rows="3" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all resize-none" placeholder="Additional notes..."></textarea></div><button onclick="saveDetails()" class="btn-gold px-6 py-2.5 rounded-xl text-dark-900 font-semibold text-sm self-start"><i class="fas fa-save mr-1.5"></i>Save Details</button></div></div></div><div id="pAchievements" class="tab-panel hidden"><div class="glass rounded-2xl p-6 max-w-2xl"><div class="flex items-center justify-between mb-5"><h3 class="text-dark-100 text-xs font-semibold uppercase tracking-wider">Achievements</h3><span id="achCount" class="text-dark-300 text-xs"></span></div><div class="flex gap-2 mb-5"><input id="newAch" type="text" class="input-glow flex-1 bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Add new achievement..." onkeydown="if(event.key==='Enter')addAch()"><button onclick="addAch()" class="btn-gold px-5 py-2.5 rounded-xl text-dark-900 font-semibold text-sm whitespace-nowrap"><i class="fas fa-plus mr-1"></i>Add</button></div><div id="achList" class="flex flex-col gap-2"></div><div id="noAch" class="text-dark-300 text-sm text-center py-10"><i class="fas fa-trophy text-4xl mb-3 text-dark-500 block"></i>No achievements added yet</div></div></div><div id="pSkills" class="tab-panel hidden"><div class="glass rounded-2xl p-6 max-w-2xl"><div class="flex items-center justify-between mb-5"><h3 class="text-dark-100 text-xs font-semibold uppercase tracking-wider">Skills</h3><span id="skillCount" class="text-dark-300 text-xs"></span></div><div class="flex gap-2 mb-5"><input id="newSkill" type="text" class="input-glow flex-1 bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Add new skill..." onkeydown="if(event.key==='Enter')addSkill()"><button onclick="addSkill()" class="btn-gold px-5 py-2.5 rounded-xl text-dark-900 font-semibold text-sm whitespace-nowrap"><i class="fas fa-plus mr-1"></i>Add</button></div><div id="skillList" class="flex flex-wrap gap-2"></div><div id="noSkill" class="text-dark-300 text-sm text-center py-10"><i class="fas fa-star text-4xl mb-3 text-dark-500 block"></i>No skills added yet</div></div></div><div id="pSecurity" class="tab-panel hidden"><div class="glass rounded-2xl p-6 max-w-2xl"><h3 class="text-dark-100 text-xs font-semibold uppercase tracking-wider mb-2">Password Management</h3><p class="text-dark-300 text-xs mb-5">Set or change the login password for this member.</p><div id="adminPwStatus" class="mb-5 p-3 rounded-xl bg-dark-700/40 border border-dark-400 flex items-center gap-2.5"><i class="fas fa-info-circle text-gold-500"></i><span id="adminPwStatusTxt" class="text-dark-200 text-sm">Using default password</span></div><div class="grid gap-4"><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">New Password</label><div class="relative"><input id="adminNewPw" type="password" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 pr-10 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Enter new password" oninput="checkAdminPwStrength()"><button type="button" onclick="toggleFieldPw('adminNewPw',this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-dark-300 hover:text-gold-400 transition-colors"><i class="fas fa-eye text-xs"></i></button></div><div class="mt-2 flex gap-1"><div id="pwStr1" class="pw-strength-bar flex-1 bg-dark-500"></div><div id="pwStr2" class="pw-strength-bar flex-1 bg-dark-500"></div><div id="pwStr3" class="pw-strength-bar flex-1 bg-dark-500"></div><div id="pwStr4" class="pw-strength-bar flex-1 bg-dark-500"></div></div><p id="pwStrLabel" class="text-dark-400 text-[10px] mt-1"></p></div><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">Confirm Password</label><div class="relative"><input id="adminConfPw" type="password" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 pr-10 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Confirm new password"><button type="button" onclick="toggleFieldPw('adminConfPw',this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-dark-300 hover:text-gold-400 transition-colors"><i class="fas fa-eye text-xs"></i></button></div></div><button onclick="adminSetPw()" class="btn-gold px-6 py-2.5 rounded-xl text-dark-900 font-semibold text-sm self-start"><i class="fas fa-key mr-1.5"></i>Set Password</button></div></div></div></div></div>
+        </main>
+    </div>
+</div>
+
+<!-- Activity Log Modal -->
+<div id="actModal" class="fixed inset-0 z-[100] hidden items-center justify-center modal-overlay"><div class="glass-heavy rounded-2xl w-full max-w-lg mx-4 max-h-[80vh] flex flex-col fade-up"><div class="p-5 border-b border-dark-400 flex items-center justify-between"><h3 class="font-display text-lg font-bold text-dark-50"><i class="fas fa-clock-rotate-left text-gold-500 mr-2"></i>Activity Log</h3><button onclick="closeActivityLog()" class="text-dark-200 hover:text-dark-50 transition-colors"><i class="fas fa-times"></i></button></div><div id="actList" class="flex-1 overflow-y-auto p-5"></div><div class="p-4 border-t border-dark-400"><button onclick="clearActivityLog()" class="text-dark-300 hover:text-red-400 text-xs transition-colors"><i class="fas fa-trash mr-1"></i>Clear Log</button></div></div></div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="fixed inset-0 z-[100] hidden items-center justify-center modal-overlay"><div class="glass-heavy rounded-2xl w-full max-w-lg mx-4 fade-up"><div class="p-5 border-b border-dark-400 flex items-center justify-between"><h3 class="font-display text-lg font-bold text-dark-50"><i class="fas fa-gear text-gold-500 mr-2"></i>Portal Settings</h3><button onclick="closeSettings()" class="text-dark-200 hover:text-dark-50 transition-colors"><i class="fas fa-times"></i></button></div><div class="p-6"><h4 class="text-dark-100 text-xs font-semibold uppercase tracking-wider mb-4">Login Page Branding</h4><div class="flex items-start gap-5"><div id="settingsLogoPreview" class="w-24 h-24 rounded-full overflow-hidden bg-dark-700 flex-shrink-0 border border-dark-400"></div><div class="flex-1"><p class="text-dark-200 text-sm mb-3">Change the logo displayed on the member login screen.</p><div class="flex gap-2 flex-wrap"><button onclick="document.getElementById('settingsLogoInput').click()" class="btn-gold px-4 py-2 rounded-lg text-dark-900 text-sm font-semibold"><i class="fas fa-upload mr-1.5"></i>Upload Logo</button><button onclick="removeLoginLogo()" id="removeLoginLogoBtn" class="hidden btn-ghost px-3 py-2 rounded-lg text-dark-300 text-xs"><i class="fas fa-trash mr-1"></i>Remove Custom</button></div><p class="text-dark-400 text-[10px] mt-3">Recommended: Square image, at least 128x128px. JPG or PNG.</p></div></div><input type="file" id="settingsLogoInput" accept="image/*" class="hidden" onchange="uploadLoginLogo(event)"></div></div></div>
+
+<!-- ==================== USER DASHBOARD ==================== -->
+<div id="userDash" class="screen screen-hide min-h-screen relative z-10">
+    <nav class="glass-heavy sticky top-0 z-30 px-4 sm:px-6 py-3 flex items-center justify-between"><div class="flex items-center gap-2"><img src="https://z-cdn-media.chatglm.cn/files/1d4e26b7-fc47-4077-b53a-59aa1e69dcb6.png?auth_key=1879065750-c78c48d3fe6440ed9aa9d56dcd7e5fa0-0-ab42d8ea9f4f9f957ab77f5d97711074" alt="FATH MATES" class="w-9 h-9 rounded-full"><span class="font-display text-xl font-bold text-gold-400 hidden sm:block">FATH MATES</span></div><div class="flex items-center gap-4"><span class="role-badge-user px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider hidden sm:inline-flex items-center gap-1"><i class="fas fa-user text-[8px]"></i>Member</span><div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-emerald-400 pulse-gold"></div><span id="uNavName" class="text-dark-100 text-sm hidden sm:inline"></span></div><button onclick="logout()" class="text-dark-200 hover:text-red-400 transition-colors p-2" title="Logout"><i class="fas fa-right-from-bracket"></i></button></div></nav>
+    <main class="max-w-3xl mx-auto p-5 sm:p-8"><div class="fade-up"><div class="glass rounded-2xl overflow-hidden mb-6"><div class="h-36 banner-bg relative"><div class="absolute -bottom-12 left-6 z-10"><div class="avatar-ring"><div id="uAvatarWrap" class="w-24 h-24 rounded-full bg-dark-700 flex items-center justify-center text-gold-400 font-bold text-3xl border-4 border-dark-800 relative group overflow-hidden"><span id="uAvatarText"></span><img id="uAvatarImg" class="absolute inset-0 w-full h-full object-cover hidden" alt="Avatar"><div class="avatar-overlay" onclick="document.getElementById('userImgInput').click()"><img src="https://z-cdn-media.chatglm.cn/files/1d4e26b7-fc47-4077-b53a-59aa1e69dcb6.png?auth_key=1879065750-c78c48d3fe6440ed9aa9d56dcd7e5fa0-0-ab42d8ea9f4f9f957ab77f5d97711074" alt="Upload" class="w-10 h-10"></div></div></div><input type="file" id="userImgInput" accept="image/*" class="hidden" onchange="userUploadImg(event)"></div></div><div class="pt-16 px-6 pb-6"><h2 id="uName" class="font-display text-3xl font-bold text-dark-50"></h2><p id="uId" class="text-dark-200 text-sm mb-2"></p><button onclick="userRemoveImg()" id="uRemoveImgBtn" class="hidden text-dark-300 hover:text-red-400 text-[10px] mb-4 transition-colors"><i class="fas fa-trash mr-1"></i>Remove My Photo</button><div class="divider mb-5"></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div id="uPhone" class="hidden items-center gap-2.5 text-dark-100 text-sm"><div class="w-8 h-8 rounded-lg bg-gold-500/10 flex items-center justify-center"><i class="fas fa-phone text-gold-500 text-xs"></i></div><span></span></div><div id="uEmail" class="hidden items-center gap-2.5 text-dark-100 text-sm"><div class="w-8 h-8 rounded-lg bg-gold-500/10 flex items-center justify-center"><i class="fas fa-envelope text-gold-500 text-xs"></i></div><span></span></div><div id="uDept" class="hidden items-center gap-2.5 text-dark-100 text-sm"><div class="w-8 h-8 rounded-lg bg-gold-500/10 flex items-center justify-center"><i class="fas fa-building text-gold-500 text-xs"></i></div><span></span></div></div><div id="uNotes" class="hidden mt-3 p-3 rounded-xl bg-dark-700/30 text-dark-200 text-sm"><i class="fas fa-sticky-note text-gold-600 mr-1.5"></i><span></span></div></div></div><div class="flex gap-1 mb-6 bg-dark-700/50 rounded-xl p-1 w-fit flex-wrap"><button onclick="switchUserTab('udetails')" id="utabDetails" class="utab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all"><i class="fas fa-id-card mr-1.5"></i>My Details</button><button onclick="switchUserTab('uachievements')" id="utabAchievements" class="utab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all"><i class="fas fa-trophy mr-1.5"></i>Achievements</button><button onclick="switchUserTab('uskills')" id="utabSkills" class="utab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all"><i class="fas fa-star mr-1.5"></i>Skills</button><button onclick="switchUserTab('usecurity')" id="utabSecurity" class="utab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all"><i class="fas fa-key mr-1.5"></i>Security</button></div><div id="upDetails" class="utab-panel"><div class="glass rounded-2xl p-6 max-w-2xl"><h3 class="text-dark-100 text-xs font-semibold uppercase tracking-wider mb-5">Edit My Information</h3><div class="grid gap-4"><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">Full Name</label><input id="ueName" type="text" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Full name"></div><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">Phone</label><input id="uePhone" type="text" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Phone"></div></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">Email</label><input id="ueEmail" type="text" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Email"></div><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">Department</label><input id="ueDept" type="text" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Dept"></div></div><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">Notes</label><textarea id="ueNotes" rows="3" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all resize-none" placeholder="Notes"></textarea></div><button onclick="userSaveDetails()" class="btn-gold px-6 py-2.5 rounded-xl text-dark-900 font-semibold text-sm self-start"><i class="fas fa-save mr-1.5"></i>Save My Details</button></div></div></div><div id="upAchievements" class="utab-panel hidden"><div class="glass rounded-2xl p-6 max-w-2xl"><div class="flex items-center justify-between mb-5"><h3 class="text-dark-100 text-xs font-semibold uppercase tracking-wider">My Achievements</h3><span id="uAchCount2" class="text-dark-300 text-xs"></span></div><div class="flex gap-2 mb-5"><input id="uNewAch" type="text" class="input-glow flex-1 bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Add achievement..." onkeydown="if(event.key==='Enter')userAddAch()"><button onclick="userAddAch()" class="btn-gold px-5 py-2.5 rounded-xl text-dark-900 font-semibold text-sm whitespace-nowrap"><i class="fas fa-plus mr-1"></i>Add</button></div><div id="uAchList2" class="flex flex-col gap-2"></div><div id="uNoAch2" class="text-dark-300 text-sm text-center py-10"><i class="fas fa-trophy text-4xl mb-3 text-dark-500 block"></i>No achievements yet</div></div></div><div id="upSkills" class="utab-panel hidden"><div class="glass rounded-2xl p-6 max-w-2xl"><div class="flex items-center justify-between mb-5"><h3 class="text-dark-100 text-xs font-semibold uppercase tracking-wider">My Skills</h3><span id="uSkillCount2" class="text-dark-300 text-xs"></span></div><div class="flex gap-2 mb-5"><input id="uNewSkill" type="text" class="input-glow flex-1 bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Add skill..." onkeydown="if(event.key==='Enter')userAddSkill()"><button onclick="userAddSkill()" class="btn-gold px-5 py-2.5 rounded-xl text-dark-900 font-semibold text-sm whitespace-nowrap"><i class="fas fa-plus mr-1"></i>Add</button></div><div id="uSkillList2" class="flex flex-wrap gap-2"></div><div id="uNoSkill2" class="text-dark-300 text-sm text-center py-10"><i class="fas fa-star text-4xl mb-3 text-dark-500 block"></i>No skills yet</div></div></div><div id="upSecurity" class="utab-panel hidden"><div class="glass rounded-2xl p-6 max-w-2xl"><h3 class="text-dark-100 text-xs font-semibold uppercase tracking-wider mb-2">Change My Password</h3><p class="text-dark-300 text-xs mb-5">Update your login credentials.</p><div id="userPwStatus" class="mb-5 p-3 rounded-xl bg-dark-700/40 border border-dark-400 flex items-center gap-2.5"><i class="fas fa-info-circle text-gold-500"></i><span id="userPwStatusTxt" class="text-dark-200 text-sm">Using default password</span></div><div class="grid gap-4"><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">Current Password</label><div class="relative"><input id="uCurPw" type="password" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 pr-10 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Current password"><button type="button" onclick="toggleFieldPw('uCurPw',this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-dark-300 hover:text-gold-400 transition-colors"><i class="fas fa-eye text-xs"></i></button></div></div><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">New Password</label><div class="relative"><input id="uNewPw" type="password" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 pr-10 text-dark-50 text-sm focus:outline-none transition-all" placeholder="New password" oninput="checkUserPwStrength()"><button type="button" onclick="toggleFieldPw('uNewPw',this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-dark-300 hover:text-gold-400 transition-colors"><i class="fas fa-eye text-xs"></i></button></div><div class="mt-2 flex gap-1"><div id="uPwStr1" class="pw-strength-bar flex-1 bg-dark-500"></div><div id="uPwStr2" class="pw-strength-bar flex-1 bg-dark-500"></div><div id="uPwStr3" class="pw-strength-bar flex-1 bg-dark-500"></div><div id="uPwStr4" class="pw-strength-bar flex-1 bg-dark-500"></div></div><p id="uPwStrLabel" class="text-dark-400 text-[10px] mt-1"></p></div><div><label class="block text-dark-300 text-[10px] uppercase tracking-widest mb-1">Confirm New Password</label><div class="relative"><input id="uConfPw" type="password" class="input-glow w-full bg-dark-800/60 border border-dark-400 rounded-xl py-2.5 px-3.5 pr-10 text-dark-50 text-sm focus:outline-none transition-all" placeholder="Confirm new"><button type="button" onclick="toggleFieldPw('uConfPw',this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-dark-300 hover:text-gold-400 transition-colors"><i class="fas fa-eye text-xs"></i></button></div></div><button onclick="userChangePw()" class="btn-gold px-6 py-2.5 rounded-xl text-dark-900 font-semibold text-sm self-start"><i class="fas fa-key mr-1.5"></i>Change Password</button></div></div></div></div></main>
+</div>
+
+<script>
+/* ===== Config ===== */
+const ADMIN_PW = "@admin__";
+const DEFAULT_USER_PW = "Fath(mates@29)";
+const IDS = ["791","806","807","808","809","810","811","812","813","814","815","816","817","818","820","821","822","824","826","827","828","829","830","832","833","834","835","836","849"];
+const DEFAULT_LOGIN_LOGO = "https://z-cdn-media.chatglm.cn/files/1d4e26b7-fc47-4077-b53a-59aa1e69dcb6.png?auth_key=1879065750-c78c48d3fe6440ed9aa9d56dcd7e5fa0-0-ab42d8ea9f4f9f957ab77f5d97711074";
+
+/* ===== State ===== */
+let curUser = null, selUser = null, curTab = "details", curUTab = "udetails";
+let achChartInst = null, compChartInst = null;
+let confirmCb = null;
+
+/* ===== Data ===== */
+const defaults = () => { const d={}; IDS.forEach(id=>d[id]={name:"",phone:"",email:"",department:"",notes:"",achievements:[],skills:[],image:""}); return d; };
+const loadData = () => { try { const s=localStorage.getItem("fm_data"); if(s){const p=JSON.parse(s);IDS.forEach(id=>{if(!p[id])p[id]={name:"",phone:"",email:"",department:"",notes:"",achievements:[],skills:[],image:""};else{if(!p[id].achievements)p[id].achievements=[];if(!p[id].skills)p[id].skills=[];if(typeof p[id].image !== 'string')p[id].image="";}});return p;} } catch(e){} return defaults(); };
+const saveData = d => localStorage.setItem("fm_data",JSON.stringify(d));
+let data = loadData();
+
+/* ===== Passwords ===== */
+const loadPasswords = () => { try{return JSON.parse(localStorage.getItem("fm_passwords"))||{};}catch(e){return {};} };
+const savePasswords = p => localStorage.setItem("fm_passwords",JSON.stringify(p));
+let passwords = loadPasswords();
+function getUserPassword(id){ return passwords[id] || DEFAULT_USER_PW; }
+function setUserPassword(id,pw){ passwords[id]=pw; savePasswords(passwords); }
+
+/* ===== Activity Log ===== */
+const loadLog = () => { try{return JSON.parse(localStorage.getItem("fm_log"))||[];}catch(e){return[];} };
+const saveLog = l => localStorage.setItem("fm_log",JSON.stringify(l));
+let actLog = loadLog();
+const addLog = (action,target) => { actLog.unshift({action,target,time:Date.now()}); if(actLog.length>100)actLog=actLog.slice(0,100); saveLog(actLog); updateActBadge(); };
+const updateActBadge = () => { const b=document.getElementById("actBadge"); if(actLog.length>0){b.classList.remove("hidden");b.classList.add("flex");b.textContent=actLog.length>9?"9+":actLog.length;}else{b.classList.add("hidden");} };
+
+/* ===== Particles ===== */
+const initParticles = () => { const c=document.getElementById("particleCanvas"), ctx=c.getContext("2d"); let w,h,pts=[]; const resize=()=>{w=c.width=window.innerWidth;h=c.height=window.innerHeight;}; resize(); window.addEventListener("resize",resize); for(let i=0;i<60;i++) pts.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.5+0.5,vx:(Math.random()-0.5)*0.3,vy:(Math.random()-0.5)*0.3,a:Math.random()*0.3+0.1}); const draw=()=>{ctx.clearRect(0,0,w,h);pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=w;if(p.x>w)p.x=0;if(p.y<0)p.y=h;if(p.y>h)p.y=0;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(212,160,23,${p.a})`;ctx.fill();}); for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,dist=Math.sqrt(dx*dx+dy*dy);if(dist<120){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(212,160,23,${0.06*(1-dist/120)})`;ctx.stroke();}} requestAnimationFrame(draw);}; draw(); };
+
+/* ===== Image Processing ===== */
+function processAndSaveImage(file, userId, callback) { const reader = new FileReader(); reader.onload = function(e) { const img = new Image(); img.onload = function() { if(img.width === 0 || img.height === 0) { toast("Invalid image dimensions.", "error"); return; } const canvas = document.getElementById('imageProcessCanvas'); const ctx = canvas.getContext('2d'); const MAX_SIZE = 128; let w = img.width, h = img.height; if (w > h) { if (w > MAX_SIZE) { h *= MAX_SIZE / w; w = MAX_SIZE; } } else { if (h > MAX_SIZE) { w *= MAX_SIZE / h; h = MAX_SIZE; } } canvas.width = Math.round(w); canvas.height = Math.round(h); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); const compressedBase64 = canvas.toDataURL('image/jpeg', 0.6); if(compressedBase64.length < 100) { toast("Failed to process image.", "error"); return; } data[userId].image = compressedBase64; saveData(data); if(callback) callback(); addLog("Updated profile image", userId); }; img.onerror = function() { toast("Invalid or unsupported image file.", "error"); }; img.src = e.target.result; }; reader.readAsDataURL(file); }
+
+/* ===== LOGIN LOGO MANAGEMENT ===== */
+function loadLoginLogo() { const saved = localStorage.getItem("fm_login_logo"); const src = saved || DEFAULT_LOGIN_LOGO; const loginImg = document.getElementById("loginLogoImg"); const loginImgMobile = document.getElementById("loginLogoImgMobile"); const settingsPreview = document.getElementById("settingsLogoPreview"); const removeBtn = document.getElementById("removeLoginLogoBtn"); if (loginImg) loginImg.src = src; if (loginImgMobile) loginImgMobile.src = src; if (settingsPreview) settingsPreview.innerHTML = `<img src="${src}" class="w-full h-full object-cover">`; if (removeBtn) { if (saved) removeBtn.classList.remove("hidden"); else removeBtn.classList.add("hidden"); } }
+function uploadLoginLogo(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = function(e) { const img = new Image(); img.onload = function() { const canvas = document.getElementById('imageProcessCanvas'); const ctx = canvas.getContext('2d'); const MAX_SIZE = 256; let w = img.width, h = img.height; if (w > h) { if (w > MAX_SIZE) { h *= MAX_SIZE / w; w = MAX_SIZE; } } else { if (h > MAX_SIZE) { w *= MAX_SIZE / h; h = MAX_SIZE; } } canvas.width = Math.round(w); canvas.height = Math.round(h); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); const base64 = canvas.toDataURL('image/jpeg', 0.8); if(base64.length < 100) { toast("Failed to process image.", "error"); return; } localStorage.setItem("fm_login_logo", base64); loadLoginLogo(); toast("Login page logo updated", "success"); addLog("Changed login page logo", "Administrator"); }; img.onerror = function() { toast("Invalid image file.", "error"); }; img.src = e.target.result; }; reader.readAsDataURL(file); event.target.value = ""; }
+function removeLoginLogo() { showConfirm("Remove Custom Logo", "Revert the login page logo back to the default?", () => { localStorage.removeItem("fm_login_logo"); loadLoginLogo(); toast("Login logo reverted to default", "info"); addLog("Removed custom login logo", "Administrator"); }); }
+function openSettings() { const m=document.getElementById("settingsModal"); m.classList.remove("hidden"); m.classList.add("flex"); loadLoginLogo(); }
+function closeSettings() { const m=document.getElementById("settingsModal"); m.classList.add("hidden"); m.classList.remove("flex"); }
+
+/* ===== Auth ===== */
+function handleLogin(e){ e.preventDefault(); const u=document.getElementById("loginUser").value.trim(), p=document.getElementById("loginPass").value; document.getElementById("loginErr").classList.add("hidden"); if(!u||!p){showLoginErr("Please enter both username and password.");return false;} if(u==="Administrator"){ if(p===ADMIN_PW){curUser="Administrator";showAdmin();return false;}else{showLoginErr("Invalid Administrator password.");return false;} } if(IDS.includes(u)){ if(p===getUserPassword(u)){curUser=u;showUserDash();return false;}else{showLoginErr("Invalid password.");return false;} } showLoginErr("Username not found in the system.");return false; }
+function showLoginErr(m){const e=document.getElementById("loginErr"),t=document.getElementById("loginErrTxt");t.textContent=m;e.classList.remove("hidden");e.style.animation="none";e.offsetHeight;e.style.animation="fadeUp .3s ease";}
+function togglePass(){const i=document.getElementById("loginPass"),ic=document.getElementById("eyeIcon");if(i.type==="password"){i.type="text";ic.className="fas fa-eye-slash text-sm";}else{i.type="password";ic.className="fas fa-eye text-sm";}}
+function toggleFieldPw(fieldId,btn){const i=document.getElementById(fieldId),ic=btn.querySelector("i");if(i.type==="password"){i.type="text";ic.className="fas fa-eye-slash text-xs";}else{i.type="password";ic.className="fas fa-eye text-xs";}}
+
+/* ===== Screen Nav ===== */
+function showScreen(id){document.querySelectorAll(".screen").forEach(s=>{s.classList.remove("screen-show");s.classList.add("screen-hide");});setTimeout(()=>{document.getElementById(id).classList.remove("screen-hide");document.getElementById(id).classList.add("screen-show");},150);}
+function showAdmin(){showScreen("adminDash");renderUserList();updateStats();renderOverview();deselectUser();updateActBadge();toast("Welcome back, Administrator","success");addLog("Admin login","Administrator");}
+function showUserDash(){showScreen("userDash");renderUserProfile();toast("Welcome, "+(data[curUser]?.name||curUser),"success");addLog("User login",curUser);}
+function logout(){curUser=null;selUser=null;document.getElementById("loginUser").value="";document.getElementById("loginPass").value="";document.getElementById("loginErr").classList.add("hidden");showScreen("loginScreen");}
+
+/* ===== Avatar Helper ===== */
+function getAvatarHtml(id, hasName) { const u = data[id]; if (u && u.image && u.image.length > 100) { return `<img src="${u.image}" class="w-full h-full rounded-full object-cover" alt="Avatar">`; } const cls = hasName ? "bg-gold-500/15 text-gold-400" : "bg-dark-500 text-dark-300"; return `<span class="${cls} flex items-center justify-center w-full h-full rounded-full font-bold">${id.slice(-2)}</span>`; }
+
+/* ===== Admin: User List ===== */
+function renderUserList(filter=""){ const c=document.getElementById("userList");c.innerHTML=""; const f=IDS.filter(id=>(id+" "+(data[id]?.name||"")).toLowerCase().includes(filter.toLowerCase())); document.getElementById("memberCount").textContent=f.length; if(!f.length){c.innerHTML='<div class="text-dark-400 text-sm text-center py-8">No members found</div>';return;} f.forEach(id=>{ const u=data[id],dn=u.name||"Member "+id,has=!!u.name,ac=u.achievements.length,sc=u.skills.length,act=selUser===id,hasCp=!!passwords[id]; const d=document.createElement("div");d.className=`user-item rounded-lg px-3 py-2.5 cursor-pointer mb-0.5 ${act?"active":""}`;d.onclick=()=>selectUser(id); d.innerHTML=`<div class="flex items-center gap-3"><div class="w-9 h-9 rounded-full overflow-hidden flex-shrink-0">${getAvatarHtml(id, has)}</div><div class="min-w-0 flex-1"><div class="text-sm font-medium text-dark-50 truncate">${esc(dn)}</div><div class="flex items-center gap-2.5 text-[10px] text-dark-300"><span>ID: ${id}</span>${ac?`<span><i class="fas fa-trophy text-gold-600"></i> ${ac}</span>`:""}${sc?`<span><i class="fas fa-star text-gold-600"></i> ${sc}</span>`:""}${hasCp?`<span title="Custom password"><i class="fas fa-key text-emerald-600"></i></span>`:""}</div></div>${has?'<div class="w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0"></div>':''}</div>`; c.appendChild(d); }); }
+function filterUsers(){renderUserList(document.getElementById("userSearch").value);}
+
+/* ===== Admin: Select ===== */
+function selectUser(id){selUser=id;curTab="details";renderUserList(document.getElementById("userSearch").value);document.getElementById("welcomePanel").classList.add("hidden");document.getElementById("detailPanel").classList.remove("hidden");loadDetail(id);if(window.innerWidth<768)toggleSidebar();}
+function deselectUser(){selUser=null;document.getElementById("welcomePanel").classList.remove("hidden");document.getElementById("detailPanel").classList.add("hidden");}
+
+function loadDetail(id){ const u=data[id]; const has=!!u.name; document.getElementById("dName").textContent=u.name||"Member "+id; document.getElementById("dId").textContent="ID: "+id; const imgEl = document.getElementById("dAvatarImg"), txtEl = document.getElementById("dAvatarText"), rmBtn = document.getElementById("dRemoveImgBtn"); if(u.image && u.image.length > 100) { imgEl.src = u.image; imgEl.classList.remove("hidden"); txtEl.classList.add("hidden"); rmBtn.classList.remove("hidden"); } else { imgEl.classList.add("hidden"); txtEl.classList.remove("hidden"); txtEl.textContent = id.slice(-2); rmBtn.classList.add("hidden"); } document.getElementById("eName").value=u.name||""; document.getElementById("ePhone").value=u.phone||""; document.getElementById("eEmail").value=u.email||""; document.getElementById("eDept").value=u.department||""; document.getElementById("eNotes").value=u.notes||""; renderAchList(u.achievements);renderSkillList(u.skills);updateCompRing(id);switchTab("details"); const hasCp=!!passwords[id]; document.getElementById("adminPwStatusTxt").textContent=hasCp?"Custom password is set":"Using default password"; document.getElementById("adminNewPw").value=""; document.getElementById("adminConfPw").value=""; resetPwStrBars("pwStr1","pwStr2","pwStr3","pwStr4","pwStrLabel"); }
+
+/* ===== Admin Image Upload ===== */
+function adminUploadImg(event) { if(!selUser) return; const file = event.target.files[0]; if(!file) return; processAndSaveImage(file, selUser, () => { loadDetail(selUser); renderUserList(document.getElementById("userSearch").value); renderOverview(); toast("Image updated","success"); }); event.target.value = ""; }
+function adminRemoveImg() { if(!selUser) return; showConfirm("Remove Profile Photo", "Are you sure you want to remove this member's photo?", () => { data[selUser].image = ""; saveData(data); loadDetail(selUser); renderUserList(document.getElementById("userSearch").value); renderOverview(); toast("Photo removed","info"); }); }
+
+/* ===== Completion Ring ===== */
+function getCompletion(id){const u=data[id];let t=0;if(u.name)t+=15;if(u.phone)t+=15;if(u.email)t+=15;if(u.department)t+=10;if(u.image && u.image.length > 100)t+=15;if(u.achievements.length)t+=15;if(u.skills.length)t+=15;return Math.min(t,100);}
+function updateCompRing(id){const pct=getCompletion(id),circ=2*Math.PI*15,offset=circ-(pct/100)*circ;document.getElementById("compRing").style.strokeDashoffset=offset;document.getElementById("compPct").textContent=pct+"%";}
+
+/* ===== Admin Tabs ===== */
+function switchTab(t){curTab=t;document.querySelectorAll("#adminDash .tab-btn").forEach(b=>{b.classList.remove("tab-active");b.classList.add("text-dark-200","hover:text-dark-50");});const ab=document.getElementById("tab"+t.charAt(0).toUpperCase()+t.slice(1));if(ab){ab.classList.add("tab-active");ab.classList.remove("text-dark-200","hover:text-dark-50");}document.querySelectorAll(".tab-panel").forEach(p=>p.classList.add("hidden"));const tp=document.getElementById("p"+t.charAt(0).toUpperCase()+t.slice(1));if(tp)tp.classList.remove("hidden");}
+
+/* ===== Save Details ===== */
+function saveDetails(){ if(!selUser)return; data[selUser].name=document.getElementById("eName").value.trim(); data[selUser].phone=document.getElementById("ePhone").value.trim(); data[selUser].email=document.getElementById("eEmail").value.trim(); data[selUser].department=document.getElementById("eDept").value.trim(); data[selUser].notes=document.getElementById("eNotes").value.trim(); saveData(data);document.getElementById("dName").textContent=data[selUser].name||"Member "+selUser; renderUserList(document.getElementById("userSearch").value);updateStats();renderOverview();updateCompRing(selUser); toast("Details saved for "+(data[selUser].name||selUser),"success");addLog("Updated details",selUser); }
+
+/* ===== Achievements (Admin) ===== */
+function renderAchList(arr){ const l=document.getElementById("achList"),n=document.getElementById("noAch");l.innerHTML=""; document.getElementById("achCount").textContent=arr.length?`(${arr.length})`:""; if(!arr.length){n.classList.remove("hidden");return;}n.classList.add("hidden"); arr.forEach((a,i)=>{const d=document.createElement("div");d.className="ach-badge rounded-xl px-4 py-3 flex items-center gap-3 hover-parent fade-up";d.style.animationDelay=(i*0.04)+"s";d.innerHTML=`<div class="w-8 h-8 rounded-lg bg-gold-500/10 flex items-center justify-center flex-shrink-0"><i class="fas fa-trophy text-gold-500 text-xs"></i></div><span class="flex-1 text-dark-50 text-sm">${esc(a)}</span><button onclick="removeAch(${i})" class="rm-btn text-dark-300 hover:text-red-400 transition-colors p-1" title="Remove"><i class="fas fa-times text-xs"></i></button>`;l.appendChild(d);}); }
+function addAch(){if(!selUser)return;const inp=document.getElementById("newAch"),t=inp.value.trim();if(!t){toast("Enter an achievement","error");return;}data[selUser].achievements.push(t);saveData(data);renderAchList(data[selUser].achievements);inp.value="";updateStats();renderOverview();renderUserList(document.getElementById("userSearch").value);updateCompRing(selUser);toast("Achievement added","success");addLog("Added achievement: "+t.slice(0,30),selUser);}
+function removeAch(i){if(!selUser)return;const r=data[selUser].achievements.splice(i,1)[0];saveData(data);renderAchList(data[selUser].achievements);updateStats();renderOverview();renderUserList(document.getElementById("userSearch").value);updateCompRing(selUser);toast("Achievement removed","info");addLog("Removed achievement: "+r.slice(0,30),selUser);}
+
+/* ===== Skills (Admin) ===== */
+function renderSkillList(arr){ const l=document.getElementById("skillList"),n=document.getElementById("noSkill");l.innerHTML=""; document.getElementById("skillCount").textContent=arr.length?`(${arr.length})`:""; if(!arr.length){n.classList.remove("hidden");return;}n.classList.add("hidden"); arr.forEach((s,i)=>{const sp=document.createElement("span");sp.className="skill-tag rounded-full px-4 py-2.5 text-sm text-dark-50 flex items-center gap-2 hover-parent fade-up";sp.style.animationDelay=(i*0.04)+"s";sp.innerHTML=`<i class="fas fa-star text-gold-600 text-[10px]"></i>${esc(s)}<button onclick="removeSkill(${i})" class="rm-btn text-dark-300 hover:text-red-400 transition-colors ml-1 p-0.5" title="Remove"><i class="fas fa-times text-[10px]"></i></button>`;l.appendChild(sp);}); }
+function addSkill(){if(!selUser)return;const inp=document.getElementById("newSkill"),t=inp.value.trim();if(!t){toast("Enter a skill","error");return;}data[selUser].skills.push(t);saveData(data);renderSkillList(data[selUser].skills);inp.value="";updateStats();renderOverview();renderUserList(document.getElementById("userSearch").value);updateCompRing(selUser);toast("Skill added","success");addLog("Added skill: "+t.slice(0,30),selUser);}
+function removeSkill(i){if(!selUser)return;const r=data[selUser].skills.splice(i,1)[0];saveData(data);renderSkillList(data[selUser].skills);updateStats();renderOverview();renderUserList(document.getElementById("userSearch").value);updateCompRing(selUser);toast("Skill removed","info");addLog("Removed skill: "+r.slice(0,30),selUser);}
+
+/* ===== Password Strength ===== */
+function getPwStrength(pw){let s=0;if(pw.length>=6)s++;if(pw.length>=10)s++;if(/[A-Z]/.test(pw)&&/[a-z]/.test(pw))s++;if(/[0-9]/.test(pw)||/[^A-Za-z0-9]/.test(pw))s++;return s;}
+function updatePwStrBars(pw,b1,b2,b3,b4,lbl){const s=getPwStrength(pw);const colors=["#dc2626","#f59e0b","#22c55e","#10b981"];const labels=["Weak","Fair","Good","Strong"];[b1,b2,b3,b4].forEach((id,i)=>{const el=document.getElementById(id);if(i<s){el.style.background=colors[Math.min(s-1,3)];}else{el.style.background="#3a3a3a";}});const lblel=document.getElementById(lbl);if(pw.length===0){lblel.textContent="";}else{lblel.textContent=labels[Math.min(s-1,3)]||"Too short";lblel.style.color=colors[Math.min(s-1,3)]||"#555";}}
+function resetPwStrBars(b1,b2,b3,b4,lbl){[b1,b2,b3,b4].forEach(id=>{document.getElementById(id).style.background="#3a3a3a";});document.getElementById(lbl).textContent="";}
+function checkAdminPwStrength(){updatePwStrBars(document.getElementById("adminNewPw").value,"pwStr1","pwStr2","pwStr3","pwStr4","pwStrLabel");}
+function checkUserPwStrength(){updatePwStrBars(document.getElementById("uNewPw").value,"uPwStr1","uPwStr2","uPwStr3","uPwStr4","uPwStrLabel");}
+
+/* ===== Admin: Set Password ===== */
+function adminSetPw(){ if(!selUser)return; const np=document.getElementById("adminNewPw").value, cp=document.getElementById("adminConfPw").value; if(!np){toast("Enter a new password","error");return;} if(np.length<4){toast("Password must be at least 4 characters","error");return;} if(np!==cp){toast("Passwords do not match","error");return;} setUserPassword(selUser,np); document.getElementById("adminPwStatusTxt").textContent="Custom password is set"; document.getElementById("adminNewPw").value="";document.getElementById("adminConfPw").value=""; resetPwStrBars("pwStr1","pwStr2","pwStr3","pwStr4","pwStrLabel"); renderUserList(document.getElementById("userSearch").value); toast("Password updated for "+(data[selUser].name||selUser),"success");addLog("Changed password",selUser); }
+
+/* ===== User: Set Password ===== */
+function userChangePw(){ if(!curUser||curUser==="Administrator")return; const cur=document.getElementById("uCurPw").value, np=document.getElementById("uNewPw").value, cp=document.getElementById("uConfPw").value; if(!cur){toast("Enter your current password","error");return;} if(cur!==getUserPassword(curUser)){toast("Current password is incorrect","error");return;} if(!np){toast("Enter a new password","error");return;} if(np.length<4){toast("Password must be at least 4 characters","error");return;} if(np!==cp){toast("New passwords do not match","error");return;} if(np===cur){toast("New password must be different","error");return;} setUserPassword(curUser,np); document.getElementById("uCurPw").value="";document.getElementById("uNewPw").value="";document.getElementById("uConfPw").value=""; resetPwStrBars("uPwStr1","uPwStr2","uPwStr3","uPwStr4","uPwStrLabel"); renderUserPwStatus(); toast("Password changed successfully","success");addLog("Changed own password",curUser); }
+function renderUserPwStatus(){ if(!curUser)return; const hasCp=!!passwords[curUser]; document.getElementById("userPwStatusTxt").textContent=hasCp?"Custom password is active":"Using default password"; }
+
+/* ===== Stats ===== */
+function updateStats(){ let pr=0,ta=0,ts=0;IDS.forEach(id=>{if(data[id].name)pr++;ta+=data[id].achievements.length;ts+=data[id].skills.length;}); animateNum("statTotal",IDS.length);animateNum("statProfiles",pr);animateNum("statAch",ta);animateNum("statSkills",ts); renderCharts(); }
+function animateNum(id,target){const el=document.getElementById(id);let cur=parseInt(el.textContent)||0;const step=Math.max(1,Math.abs(target-cur)/15);const iv=setInterval(()=>{if(cur<target)cur=Math.min(cur+step,target);else if(cur>target)cur=Math.max(cur-step,target);el.textContent=Math.round(cur);if(Math.round(cur)===target)clearInterval(iv);},30);}
+
+/* ===== Charts ===== */
+function renderCharts(){ const sorted=IDS.map(id=>({id,name:data[id].name||id,count:data[id].achievements.length})).sort((a,b)=>b.count-a.count).slice(0,8); const aLabels=sorted.map(s=>s.name),aData=sorted.map(s=>s.count); if(achChartInst)achChartInst.destroy(); const acCtx=document.getElementById("achChart");if(acCtx){ achChartInst=new Chart(acCtx,{type:"bar",data:{labels:aLabels,datasets:[{label:"Achievements",data:aData,backgroundColor:"rgba(212,160,23,0.3)",borderColor:"rgba(212,160,23,0.8)",borderWidth:1,borderRadius:6,barPercentage:0.6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#777",font:{size:10,family:"Poppins"}},grid:{display:false}},y:{ticks:{color:"#555",font:{size:10},stepSize:1},grid:{color:"rgba(255,255,255,0.04)"}}}}});} let full=0,partial=0,empty=0;IDS.forEach(id=>{const c=getCompletion(id);if(c>=80)full++;else if(c>0)partial++;else empty++;}); if(compChartInst)compChartInst.destroy(); const ccCtx=document.getElementById("compChart");if(ccCtx){ compChartInst=new Chart(ccCtx,{type:"doughnut",data:{labels:["Complete","Partial","Empty"],datasets:[{data:[full,partial,empty],backgroundColor:["rgba(212,160,23,0.7)","rgba(212,160,23,0.3)","rgba(55,55,55,0.5)"],borderColor:["rgba(212,160,23,0.9)","rgba(212,160,23,0.5)","rgba(55,55,55,0.7)"],borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,cutout:"65%",plugins:{legend:{position:"bottom",labels:{color:"#aaa",font:{size:11,family:"Poppins"},padding:15,usePointStyle:true,pointStyleWidth:8}}}}});} }
+
+/* ===== Overview Grid ===== */
+function renderOverview(){ const g=document.getElementById("overviewGrid");g.innerHTML=""; IDS.forEach(id=>{ const u=data[id],dn=u.name||"Member "+id,has=!!u.name,ac=u.achievements.length,sc=u.skills.length,pct=getCompletion(id); const d=document.createElement("div");d.className="stat-card rounded-xl p-3.5 cursor-pointer group";d.onclick=()=>selectUser(id); d.innerHTML=`<div class="flex items-center gap-2.5 mb-3"><div class="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 group-hover:scale-110 transition-transform">${getAvatarHtml(id, has)}</div><div class="min-w-0 flex-1"><div class="text-xs font-medium text-dark-50 truncate">${esc(dn)}</div><div class="text-[10px] text-dark-300">ID: ${id}</div></div></div><div class="flex items-center justify-between"><div class="flex gap-3 text-[10px] text-dark-300"><span><i class="fas fa-trophy text-gold-600"></i> ${ac}</span><span><i class="fas fa-star text-gold-600"></i> ${sc}</span></div><div class="w-10 h-1 rounded-full bg-dark-500 overflow-hidden"><div class="h-full rounded-full bg-gold-500/60 progress-fill" style="width:${pct}%"></div></div></div>`; g.appendChild(d); }); }
+
+/* ===== Sidebar Toggle ===== */
+function toggleSidebar(){document.getElementById("sidebar").classList.toggle("open");document.getElementById("sidebarOverlay").classList.toggle("open");}
+
+/* ===== User Dashboard ===== */
+function renderUserProfile(){ if(!curUser||!data[curUser])return;const u=data[curUser];const has=!!u.name; document.getElementById("uNavName").textContent=u.name||curUser; const imgEl = document.getElementById("uAvatarImg"), txtEl = document.getElementById("uAvatarText"), rmBtn = document.getElementById("uRemoveImgBtn"); if(u.image && u.image.length > 100) { imgEl.src = u.image; imgEl.classList.remove("hidden"); txtEl.classList.add("hidden"); rmBtn.classList.remove("hidden"); } else { imgEl.classList.add("hidden"); txtEl.classList.remove("hidden"); txtEl.textContent = curUser.slice(-2); rmBtn.classList.add("hidden"); } document.getElementById("uName").textContent=u.name||"Member "+curUser; document.getElementById("uId").textContent="Member ID: "+curUser; const ph=document.getElementById("uPhone"),em=document.getElementById("uEmail"),dp=document.getElementById("uDept"),nt=document.getElementById("uNotes"); if(u.phone){ph.classList.remove("hidden");ph.classList.add("flex");ph.querySelector("span").textContent=u.phone;}else{ph.classList.add("hidden");ph.classList.remove("flex");} if(u.email){em.classList.remove("hidden");em.classList.add("flex");em.querySelector("span").textContent=u.email;}else{em.classList.add("hidden");em.classList.remove("flex");} if(u.department){dp.classList.remove("hidden");dp.classList.add("flex");dp.querySelector("span").textContent=u.department;}else{dp.classList.add("hidden");dp.classList.remove("flex");} if(u.notes){nt.classList.remove("hidden");nt.querySelector("span").textContent=u.notes;}else{nt.classList.add("hidden");} document.getElementById("ueName").value=u.name||""; document.getElementById("uePhone").value=u.phone||""; document.getElementById("ueEmail").value=u.email||""; document.getElementById("ueDept").value=u.department||""; document.getElementById("ueNotes").value=u.notes||""; renderUserAchList(u.achievements); renderUserSkillList(u.skills); renderUserPwStatus(); document.getElementById("uCurPw").value="";document.getElementById("uNewPw").value="";document.getElementById("uConfPw").value=""; resetPwStrBars("uPwStr1","uPwStr2","uPwStr3","uPwStr4","uPwStrLabel"); switchUserTab("udetails"); }
+
+/* ===== User Image Upload ===== */
+function userUploadImg(event) { if(!curUser) return; const file = event.target.files[0]; if(!file) return; processAndSaveImage(file, curUser, () => { renderUserProfile(); toast("Profile photo updated","success"); }); event.target.value = ""; }
+function userRemoveImg() { if(!curUser) return; showConfirm("Remove Profile Photo", "Are you sure you want to remove your profile photo?", () => { data[curUser].image = ""; saveData(data); renderUserProfile(); toast("Photo removed","info"); }); }
+
+/* ===== User Tabs ===== */
+function switchUserTab(t){ curUTab=t; document.querySelectorAll(".utab-btn").forEach(b=>{b.classList.remove("tab-active");b.classList.add("text-dark-200","hover:text-dark-50");}); const tabMap={"udetails":"utabDetails","uachievements":"utabAchievements","uskills":"utabSkills","usecurity":"utabSecurity"}; const ab=document.getElementById(tabMap[t]);if(ab){ab.classList.add("tab-active");ab.classList.remove("text-dark-200","hover:text-dark-50");} document.querySelectorAll(".utab-panel").forEach(p=>p.classList.add("hidden")); const panelMap={"udetails":"upDetails","uachievements":"upAchievements","uskills":"upSkills","usecurity":"upSecurity"}; const tp=document.getElementById(panelMap[t]);if(tp)tp.classList.remove("hidden"); }
+
+/* ===== User: Save Details ===== */
+function userSaveDetails(){ if(!curUser)return; data[curUser].name=document.getElementById("ueName").value.trim(); data[curUser].phone=document.getElementById("uePhone").value.trim(); data[curUser].email=document.getElementById("ueEmail").value.trim(); data[curUser].department=document.getElementById("ueDept").value.trim(); data[curUser].notes=document.getElementById("ueNotes").value.trim(); saveData(data); document.getElementById("uNavName").textContent=data[curUser].name||curUser; document.getElementById("uName").textContent=data[curUser].name||"Member "+curUser; const ph=document.getElementById("uPhone"),em=document.getElementById("uEmail"),dp=document.getElementById("uDept"),nt=document.getElementById("uNotes"); if(data[curUser].phone){ph.classList.remove("hidden");ph.classList.add("flex");ph.querySelector("span").textContent=data[curUser].phone;}else{ph.classList.add("hidden");ph.classList.remove("flex");} if(data[curUser].email){em.classList.remove("hidden");em.classList.add("flex");em.querySelector("span").textContent=data[curUser].email;}else{em.classList.add("hidden");em.classList.remove("flex");} if(data[curUser].department){dp.classList.remove("hidden");dp.classList.add("flex");dp.querySelector("span").textContent=data[curUser].department;}else{dp.classList.add("hidden");dp.classList.remove("flex");} if(data[curUser].notes){nt.classList.remove("hidden");nt.querySelector("span").textContent=data[curUser].notes;}else{nt.classList.add("hidden");} toast("Your details have been saved","success");addLog("Updated own details",curUser); }
+
+/* ===== User: Achievements ===== */
+function renderUserAchList(arr){ const l=document.getElementById("uAchList2"),n=document.getElementById("uNoAch2");l.innerHTML=""; document.getElementById("uAchCount2").textContent=arr.length?`(${arr.length})`:""; if(!arr.length){n.classList.remove("hidden");return;}n.classList.add("hidden"); arr.forEach((a,i)=>{const d=document.createElement("div");d.className="ach-badge rounded-xl px-4 py-3 flex items-center gap-3 hover-parent fade-up";d.style.animationDelay=(i*0.04)+"s";d.innerHTML=`<div class="w-8 h-8 rounded-lg bg-gold-500/10 flex items-center justify-center flex-shrink-0"><i class="fas fa-trophy text-gold-500 text-xs"></i></div><span class="flex-1 text-dark-50 text-sm">${esc(a)}</span><button onclick="userRemoveAch(${i})" class="rm-btn text-dark-300 hover:text-red-400 transition-colors p-1" title="Remove"><i class="fas fa-times text-xs"></i></button>`;l.appendChild(d);}); }
+function userAddAch(){if(!curUser)return;const inp=document.getElementById("uNewAch"),t=inp.value.trim();if(!t){toast("Enter an achievement","error");return;}data[curUser].achievements.push(t);saveData(data);renderUserAchList(data[curUser].achievements);inp.value="";toast("Achievement added","success");addLog("Added own achievement: "+t.slice(0,30),curUser);}
+function userRemoveAch(i){if(!curUser)return;const r=data[curUser].achievements.splice(i,1)[0];saveData(data);renderUserAchList(data[curUser].achievements);toast("Achievement removed","info");addLog("Removed own achievement: "+r.slice(0,30),curUser);}
+
+/* ===== User: Skills ===== */
+function renderUserSkillList(arr){ const l=document.getElementById("uSkillList2"),n=document.getElementById("uNoSkill2");l.innerHTML=""; document.getElementById("uSkillCount2").textContent=arr.length?`(${arr.length})`:""; if(!arr.length){n.classList.remove("hidden");return;}n.classList.add("hidden"); arr.forEach((s,i)=>{const sp=document.createElement("span");sp.className="skill-tag rounded-full px-4 py-2.5 text-sm text-dark-50 flex items-center gap-2 hover-parent fade-up";sp.style.animationDelay=(i*0.04)+"s";sp.innerHTML=`<i class="fas fa-star text-gold-600 text-[10px]"></i>${esc(s)}<button onclick="userRemoveSkill(${i})" class="rm-btn text-dark-300 hover:text-red-400 transition-colors ml-1 p-0.5" title="Remove"><i class="fas fa-times text-[10px]"></i></button>`;l.appendChild(sp);}); }
+function userAddSkill(){if(!curUser)return;const inp=document.getElementById("uNewSkill"),t=inp.value.trim();if(!t){toast("Enter a skill","error");return;}data[curUser].skills.push(t);saveData(data);renderUserSkillList(data[curUser].skills);inp.value="";toast("Skill added","success");addLog("Added own skill: "+t.slice(0,30),curUser);}
+function userRemoveSkill(i){if(!curUser)return;const r=data[curUser].skills.splice(i,1)[0];saveData(data);renderUserSkillList(data[curUser].skills);toast("Skill removed","info");addLog("Removed own skill: "+r.slice(0,30),curUser);}
+
+/* ===== Activity Log ===== */
+function openActivityLog(){const m=document.getElementById("actModal");m.classList.remove("hidden");m.classList.add("flex");renderActLog();}
+function closeActivityLog(){const m=document.getElementById("actModal");m.classList.add("hidden");m.classList.remove("flex");}
+function renderActLog(){ const l=document.getElementById("actList"); if(!actLog.length){l.innerHTML='<div class="text-dark-300 text-sm text-center py-8"><i class="fas fa-clock text-3xl mb-2 text-dark-500 block"></i>No activity recorded</div>';return;} l.innerHTML="";actLog.slice(0,50).forEach((a,i)=>{ const d=document.createElement("div");d.className="timeline-item flex gap-3 pb-4 fade-up";d.style.animationDelay=(i*0.03)+"s"; const t=new Date(a.time),ts=t.toLocaleDateString()===new Date().toLocaleDateString()?t.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):t.toLocaleDateString([],{month:"short",day:"numeric"})+" "+t.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}); d.innerHTML=`<div class="timeline-dot mt-1.5"></div><div class="flex-1"><div class="text-dark-50 text-sm">${esc(a.action)}</div><div class="flex items-center gap-2 text-dark-300 text-[10px] mt-0.5"><span>${esc(a.target)}</span><span>&bull;</span><span>${ts}</span></div></div>`; l.appendChild(d); }); }
+function clearActivityLog(){showConfirm("Clear Activity Log","This will permanently delete all activity records.",()=>{actLog=[];saveLog(actLog);renderActLog();updateActBadge();toast("Activity log cleared","info");});}
+
+/* ===== Export / Import ===== */
+function exportData(){ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}); const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="fathmates_data_"+new Date().toISOString().slice(0,10)+".json";a.click(); toast("Data exported successfully","success");addLog("Exported data","Administrator"); }
+function importData(e){ const f=e.target.files[0];if(!f)return; const r=new FileReader();r.onload=ev=>{ try{const imp=JSON.parse(ev.target.result);let count=0;IDS.forEach(id=>{if(imp[id]){data[id]=imp[id];if(!data[id].achievements)data[id].achievements=[];if(!data[id].skills)data[id].skills=[];if(typeof data[id].image !== 'string')data[id].image="";count++;}});saveData(data);renderUserList();updateStats();renderOverview();if(selUser)loadDetail(selUser);toast(`Imported ${count} member profiles`,"success");addLog("Imported data ("+count+" members)","Administrator");} catch(err){toast("Invalid file format","error");} };r.readAsText(f);e.target.value=""; }
+
+/* ===== Reset ===== */
+function resetUserData(){ if(!selUser)return; showConfirm("Reset Member Data",`This will clear all data for ${data[selUser].name||"Member "+selUser}.`,()=>{ data[selUser]={name:"",phone:"",email:"",department:"",notes:"",achievements:[],skills:[],image:""};saveData(data);loadDetail(selUser);renderUserList(document.getElementById("userSearch").value);updateStats();renderOverview();toast("Member data reset","info");addLog("Reset member data",selUser); }); }
+function resetAllData(){ showConfirm("Reset All Data","This will permanently clear ALL member data. This cannot be undone.",()=>{ data=defaults();saveData(data);renderUserList();updateStats();renderOverview();deselectUser();toast("All data has been reset","info");addLog("Reset all data","Administrator"); }); }
+
+/* ===== Confirm Modal ===== */
+function showConfirm(title,msg,cb){ document.getElementById("confirmTitle").textContent=title; document.getElementById("confirmMsg").textContent=msg; confirmCb=cb;document.getElementById("confirmBtn").onclick=()=>{closeConfirm();if(confirmCb)confirmCb();}; const m=document.getElementById("confirmModal");m.classList.remove("hidden");m.classList.add("flex"); }
+function closeConfirm(){document.getElementById("confirmModal").classList.add("hidden");document.getElementById("confirmModal").classList.remove("flex");confirmCb=null;}
+
+/* ===== Toast ===== */
+function toast(msg,type="info"){ const c=document.getElementById("toastBox"),t=document.createElement("div"); const icons={success:"fa-check-circle",error:"fa-exclamation-circle",info:"fa-info-circle"}; const cls={success:"text-emerald-400 border-emerald-600/30",error:"text-red-400 border-red-600/30",info:"text-gold-400 border-gold-600/30"}; t.className=`toast-in pointer-events-auto flex items-center gap-3 glass-heavy border ${cls[type]?.split(" ")[1]||"border-dark-400"} rounded-xl px-4 py-3 shadow-2xl min-w-[260px] max-w-[380px]`; t.innerHTML=`<i class="fas ${icons[type]||icons.info} ${cls[type]?.split(" ")[0]||"text-dark-100"}"></i><span class="text-dark-50 text-sm flex-1">${esc(msg)}</span>`; c.appendChild(t); const bar=document.createElement("div");bar.className="absolute bottom-0 left-0 h-0.5 rounded-full";bar.style.cssText=`background:${type==="success"?"#34d399":type==="error"?"#f87171":"#d4a017"};width:100%;transition:width 3s linear;`; t.style.position="relative";t.style.overflow="hidden";t.appendChild(bar); requestAnimationFrame(()=>bar.style.width="0%"); setTimeout(()=>{t.classList.remove("toast-in");t.classList.add("toast-out");setTimeout(()=>t.remove(),300);},3000); }
+
+/* ===== Utility ===== */
+function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML;}
+
+/* ===== Keyboard ===== */
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ if(selUser)deselectUser(); closeActivityLog();closeConfirm();closeSettings(); } });
+
+/* ===== Init ===== */
+window.addEventListener("load",()=>{initParticles();document.getElementById("loginUser").focus();loadLoginLogo();});
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyC3Qja_co6mJGoWH-G1d4cHssiFcZxCRQM",
+  authDomain: "fath-friends.firebaseapp.com",
+  projectId: "fath-friends",
+  storageBucket: "fath-friends.firebasestorage.app",
+  messagingSenderId: "333070192348",
+  appId: "1:333070192348:web:b7f30a3e4f10b3f077ae19",
+  measurementId: "G-041MFPKKMB"
+};
+</script>
+</body>
+</html>
